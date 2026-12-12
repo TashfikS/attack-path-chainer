@@ -1,0 +1,153 @@
+{
+  "target": "http://127.0.0.1:8080",
+  "goal": "goal.internal_secrets",
+  "reached": true,
+  "chain": [
+    "recon_robots",
+    "probe_debug",
+    "read_spec",
+    "register_login",
+    "idor_enum",
+    "crack_jwt",
+    "forge_admin",
+    "ssrf_internal"
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "action": "recon_robots",
+      "success": true,
+      "new_facts": [
+        "path.debug",
+        "path.spec"
+      ],
+      "note": "",
+      "ms": 5.8,
+      "finding": {
+        "title": "robots.txt reveals hidden paths",
+        "severity": "info",
+        "evidence": "/debug/config, /api/spec"
+      }
+    },
+    {
+      "n": 2,
+      "action": "read_spec",
+      "success": true,
+      "new_facts": [
+        "ep.register",
+        "ep.login",
+        "ep.users",
+        "ep.admin_fetch"
+      ],
+      "note": "",
+      "ms": 2.4,
+      "finding": null
+    },
+    {
+      "n": 3,
+      "action": "probe_debug",
+      "success": true,
+      "new_facts": [
+        "internal.billing",
+        "jwt.alg"
+      ],
+      "note": "",
+      "ms": 2.2,
+      "finding": {
+        "title": "Exposed debug endpoint leaks internal topology",
+        "severity": "low",
+        "evidence": "GET /debug/config -> upstreams={'billing': 'http://billing:9000'}, jwt.alg=HS256"
+      }
+    },
+    {
+      "n": 4,
+      "action": "sqli_login_bypass",
+      "success": false,
+      "new_facts": [],
+      "note": "login returned 401: not injectable",
+      "ms": 2.5,
+      "finding": null
+    },
+    {
+      "n": 5,
+      "action": "default_admin_creds",
+      "success": false,
+      "new_facts": [],
+      "note": "no default credentials accepted",
+      "ms": 6.3,
+      "finding": null
+    },
+    {
+      "n": 6,
+      "action": "register_login",
+      "success": true,
+      "new_facts": [
+        "creds.user_jwt"
+      ],
+      "note": "",
+      "ms": 4.8,
+      "finding": null
+    },
+    {
+      "n": 7,
+      "action": "idor_enum",
+      "success": true,
+      "new_facts": [
+        "idor.users",
+        "admin.user_id"
+      ],
+      "note": "",
+      "ms": 18.0,
+      "finding": {
+        "title": "IDOR: any user can read any profile",
+        "severity": "medium",
+        "evidence": "user 3 read profiles [1, 2]; admin id=1"
+      }
+    },
+    {
+      "n": 8,
+      "action": "crack_jwt",
+      "success": true,
+      "new_facts": [
+        "jwt.secret"
+      ],
+      "note": "",
+      "ms": 0.7,
+      "finding": {
+        "title": "JWT signed with a dictionary word",
+        "severity": "high",
+        "evidence": "HS256 secret = 'sunshine1' (cracked offline, 113 guesses max)"
+      }
+    },
+    {
+      "n": 9,
+      "action": "forge_admin",
+      "success": true,
+      "new_facts": [
+        "creds.admin_jwt"
+      ],
+      "note": "",
+      "ms": 2.6,
+      "finding": {
+        "title": "Privilege escalation via forged JWT",
+        "severity": "high",
+        "evidence": "/api/me accepted forged {'role': 'admin'}"
+      }
+    },
+    {
+      "n": 10,
+      "action": "ssrf_internal",
+      "success": true,
+      "new_facts": [
+        "goal.internal_secrets"
+      ],
+      "note": "",
+      "ms": 45.3,
+      "finding": {
+        "title": "SSRF to internal billing service",
+        "severity": "critical",
+        "evidence": "GET http://billing:9000/internal/secrets via gateway -> keys ['db_url', 'flag', 'stripe_live_key']"
+      }
+    }
+  ]
+}

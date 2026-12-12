@@ -1,0 +1,67 @@
+flowchart LR
+  n0(["target"])
+  n1["recon_robots<br/><b>INFO</b>: robots.txt reveals hidden paths"]
+  style n1 fill:#fff,stroke:#607d8b,stroke-width:3px
+  n2(["path.debug"])
+  n3(["path.spec"])
+  n4["read_spec"]
+  style n4 fill:#fff,stroke:#607d8b,stroke-width:3px
+  n5(["ep.register"])
+  n6(["ep.login"])
+  n7(["ep.users"])
+  n8(["ep.admin_fetch"])
+  n9["probe_debug<br/><b>LOW</b>: Exposed debug endpoint leaks internal topology"]
+  style n9 fill:#fff,stroke:#1565c0,stroke-width:3px
+  n10(["internal.billing"])
+  n11(["jwt.alg"])
+  n12["sqli_login_bypass"]
+  style n12 fill:#eee,stroke:#999,stroke-dasharray:4,color:#999
+  n13["default_admin_creds"]
+  style n13 fill:#eee,stroke:#999,stroke-dasharray:4,color:#999
+  n14["register_login"]
+  style n14 fill:#fff,stroke:#607d8b,stroke-width:3px
+  n15(["creds.user_jwt"])
+  n16["idor_enum<br/><b>MEDIUM</b>: IDOR: any user can read any profile"]
+  style n16 fill:#fff,stroke:#f9a825,stroke-width:3px
+  n17(["idor.users"])
+  n18(["admin.user_id"])
+  n19["crack_jwt<br/><b>HIGH</b>: JWT signed with a dictionary word"]
+  style n19 fill:#fff,stroke:#e65100,stroke-width:3px
+  n20(["jwt.secret"])
+  n21["forge_admin<br/><b>HIGH</b>: Privilege escalation via forged JWT"]
+  style n21 fill:#fff,stroke:#e65100,stroke-width:3px
+  n22(["creds.admin_jwt"])
+  n23["ssrf_internal<br/><b>CRITICAL</b>: SSRF to internal billing service"]
+  style n23 fill:#fff,stroke:#b00020,stroke-width:3px
+  n24(["goal.internal_secrets"])
+  style n24 fill:#b00020,color:#fff
+  n0 --> n1
+  n1 --> n2
+  n1 --> n3
+  n2 --> n9
+  n3 --> n4
+  n4 --> n5
+  n4 --> n6
+  n4 --> n7
+  n4 --> n8
+  n5 --> n14
+  n6 --> n12
+  n6 --> n13
+  n6 --> n14
+  n7 --> n16
+  n8 --> n23
+  n9 --> n10
+  n9 --> n11
+  n10 --> n23
+  n11 --> n19
+  n14 --> n15
+  n15 --> n16
+  n15 --> n19
+  n16 --> n17
+  n16 --> n18
+  n18 --> n21
+  n19 --> n20
+  n20 --> n21
+  n21 --> n22
+  n22 --> n23
+  n23 --> n24

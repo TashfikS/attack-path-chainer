@@ -1,0 +1,75 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Attack path — http://127.0.0.1:8080</title>
+<style>body{font:14px system-ui;margin:2rem;max-width:1200px}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:left}
+table{border-collapse:collapse;width:100%}code{background:#f4f4f4;padding:1px 4px}</style></head><body>
+<h1>Attack path: GOAL REACHED</h1>
+<p>Target <code>http://127.0.0.1:8080</code> · chain: <b>recon_robots → probe_debug → read_spec → register_login → idor_enum → crack_jwt → forge_admin → ssrf_internal</b></p>
+<pre class="mermaid">flowchart LR
+  n0(["target"])
+  n1["recon_robots<br/><b>INFO</b>: robots.txt reveals hidden paths"]
+  style n1 fill:#fff,stroke:#607d8b,stroke-width:3px
+  n2(["path.debug"])
+  n3(["path.spec"])
+  n4["read_spec"]
+  style n4 fill:#fff,stroke:#607d8b,stroke-width:3px
+  n5(["ep.register"])
+  n6(["ep.login"])
+  n7(["ep.users"])
+  n8(["ep.admin_fetch"])
+  n9["probe_debug<br/><b>LOW</b>: Exposed debug endpoint leaks internal topology"]
+  style n9 fill:#fff,stroke:#1565c0,stroke-width:3px
+  n10(["internal.billing"])
+  n11(["jwt.alg"])
+  n12["sqli_login_bypass"]
+  style n12 fill:#eee,stroke:#999,stroke-dasharray:4,color:#999
+  n13["default_admin_creds"]
+  style n13 fill:#eee,stroke:#999,stroke-dasharray:4,color:#999
+  n14["register_login"]
+  style n14 fill:#fff,stroke:#607d8b,stroke-width:3px
+  n15(["creds.user_jwt"])
+  n16["idor_enum<br/><b>MEDIUM</b>: IDOR: any user can read any profile"]
+  style n16 fill:#fff,stroke:#f9a825,stroke-width:3px
+  n17(["idor.users"])
+  n18(["admin.user_id"])
+  n19["crack_jwt<br/><b>HIGH</b>: JWT signed with a dictionary word"]
+  style n19 fill:#fff,stroke:#e65100,stroke-width:3px
+  n20(["jwt.secret"])
+  n21["forge_admin<br/><b>HIGH</b>: Privilege escalation via forged JWT"]
+  style n21 fill:#fff,stroke:#e65100,stroke-width:3px
+  n22(["creds.admin_jwt"])
+  n23["ssrf_internal<br/><b>CRITICAL</b>: SSRF to internal billing service"]
+  style n23 fill:#fff,stroke:#b00020,stroke-width:3px
+  n24(["goal.internal_secrets"])
+  style n24 fill:#b00020,color:#fff
+  n0 --> n1
+  n1 --> n2
+  n1 --> n3
+  n2 --> n9
+  n3 --> n4
+  n4 --> n5
+  n4 --> n6
+  n4 --> n7
+  n4 --> n8
+  n5 --> n14
+  n6 --> n12
+  n6 --> n13
+  n6 --> n14
+  n7 --> n16
+  n8 --> n23
+  n9 --> n10
+  n9 --> n11
+  n10 --> n23
+  n11 --> n19
+  n14 --> n15
+  n15 --> n16
+  n15 --> n19
+  n16 --> n17
+  n16 --> n18
+  n18 --> n21
+  n19 --> n20
+  n20 --> n21
+  n21 --> n22
+  n22 --> n23
+  n23 --> n24</pre>
+<h2>Agent trace</h2><table><tr><th>#</th><th></th><th>action</th><th>finding</th><th>evidence</th></tr><tr><td>1</td><td>✅</td><td><code>recon_robots</code></td><td>INFO: robots.txt reveals hidden paths</td><td>/debug/config, /api/spec</td></tr><tr><td>2</td><td>✅</td><td><code>read_spec</code></td><td></td><td></td></tr><tr><td>3</td><td>✅</td><td><code>probe_debug</code></td><td>LOW: Exposed debug endpoint leaks internal topology</td><td>GET /debug/config -> upstreams={'billing': 'http://billing:9000'}, jwt.alg=HS256</td></tr><tr><td>4</td><td>❌</td><td><code>sqli_login_bypass</code></td><td></td><td>login returned 401: not injectable</td></tr><tr><td>5</td><td>❌</td><td><code>default_admin_creds</code></td><td></td><td>no default credentials accepted</td></tr><tr><td>6</td><td>✅</td><td><code>register_login</code></td><td></td><td></td></tr><tr><td>7</td><td>✅</td><td><code>idor_enum</code></td><td>MEDIUM: IDOR: any user can read any profile</td><td>user 3 read profiles [1, 2]; admin id=1</td></tr><tr><td>8</td><td>✅</td><td><code>crack_jwt</code></td><td>HIGH: JWT signed with a dictionary word</td><td>HS256 secret = 'sunshine1' (cracked offline, 113 guesses max)</td></tr><tr><td>9</td><td>✅</td><td><code>forge_admin</code></td><td>HIGH: Privilege escalation via forged JWT</td><td>/api/me accepted forged {'role': 'admin'}</td></tr><tr><td>10</td><td>✅</td><td><code>ssrf_internal</code></td><td>CRITICAL: SSRF to internal billing service</td><td>GET http://billing:9000/internal/secrets via gateway -> keys ['db_url', 'flag', 'stripe_live_key']</td></tr></table>
+<script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";mermaid.initialize({startOnLoad:true});</script>
+</body></html>
